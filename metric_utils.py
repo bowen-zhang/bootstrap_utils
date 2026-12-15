@@ -22,6 +22,12 @@ class MetricBuilder:
     def latency(self, name: str) -> Latency:
         return Latency(self._metric_writer, name)
 
+    def data_size(self, name: str) -> DataSize:
+        return DataSize(self._metric_writer, name)
+
+    def data_point(self, name: str) -> DataPoint:
+        return DataPoint(self._metric_writer, name, "Count")
+
 
 class MetricWriter(abc.ABC):
     def __init__(self, namespace: str):
@@ -102,12 +108,25 @@ class Counter:
         )
 
 
-class Latency:
-    def __init__(self, metric_writer: MetricWriter, name: str):
+class DataPoint:
+    def __init__(self, metric_writer: MetricWriter, name: str, unit: str):
         self._metric_writer = metric_writer
         self._name = name
-        self._unit = "Milliseconds"
+        self._unit = unit
         self._start_time = None
+
+    def record(self, value: float, dimensions: dict[str, str] | None = None):
+        self._metric_writer.put(
+            name=self._name,
+            value=value,
+            unit=self._unit,
+            dimensions=dimensions
+        )
+
+
+class Latency(DataPoint):
+    def __init__(self, metric_writer: MetricWriter, name: str):
+        super().__init__(metric_writer, name, unit="Milliseconds")
 
     def __enter__(self):
         self._start_time = time.time()
@@ -119,10 +138,6 @@ class Latency:
             self.record(elapsed_time_ms)
 
 
-    def record(self, value: float, dimensions: dict[str, str] | None = None):
-        self._metric_writer.put(
-            name=self._name,
-            value=value,
-            unit=self._unit,
-            dimensions=dimensions
-        )
+class DataSize(DataPoint):
+    def __init__(self, metric_writer: MetricWriter, name: str):
+        super().__init__(metric_writer, name, unit="Bytes")
