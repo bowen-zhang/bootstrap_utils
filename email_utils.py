@@ -17,7 +17,7 @@ _logger = logging.getLogger(__name__)
 
 class EmailSender(abc.ABC):
     @abc.abstractmethod
-    def send(self, message: EmailMessage):
+    def send(self, from_email: str, to_email: str, subject: str, body_html: str):
         pass
 
 
@@ -82,10 +82,16 @@ class GmailSender(EmailSender):
     def __init__(self, auth: GoogleAuth):
         self._auth = auth
 
-    def send(self, message: EmailMessage):
-        _logger.info(f'Sending email to {message["To"]}...')
+    def send(self, from_email: str, to_email: str, subject: str, body_html: str):
+        _logger.info(f'Sending email to {to_email}...')
 
         creds = self._auth.get()
+
+        message = EmailMessage()
+        message.set_content(body_html, subtype='html')
+        message["To"] = to_email
+        message["From"] = from_email
+        message["Subject"] = subject
 
         service = build("gmail", "v1", credentials=creds)
         encoded_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
