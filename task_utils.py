@@ -42,6 +42,9 @@ class BackgroundTask:
         self._task = asyncio.create_task(self._execute())
 
     async def stop(self):
+        if self._stopping.is_set():
+            return
+        
         self.logger.info(f"Stopping {self.name}...")
         self._stopping.set()
         # Give an opportunity for task to finish gracefully before cancelling
